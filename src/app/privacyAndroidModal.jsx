@@ -35,12 +35,19 @@ class PrivacyAndroidModal extends React.Component {
               This Privacy Policy document contains types of information that is collected and recorded by Subway Now and how we use it.
             </p>
             <p>If you have additional questions or require more information about our Privacy Policy, do not hesitate to <a href="mailto:privacy@subwaynow.app">contact us</a>.</p>
+            <h4>Information Collected While Using the Application</h4>
+            <p>While using Subway Now, in order to provide features of Subway Now, we may collect, with your prior permission:</p>
+            <ul>
+            <li>Information regarding Your location</li>
+            </ul>
+            <p>We use this information to provide features of Subway Now and to improve and customize Subway Now. The information is simply stored on Your device and not uploaded to our servers.</p>
+            <p>You can enable or disable access to this information at any time, through Your Device settings.</p>
             <h4>Log Files</h4>
             <p>
               Subway Now follows a standard procedure of using log files. These files log visitors when they use our App. The information collected by log files include internet protocol (IP) addresses, Internet Service Provider (ISP), date and time stamp, and possibly the number of clicks. These are not linked to any information that is personally identifiable. The purpose of the information is for analyzing trends, administering the app, tracking users' movement on the app, and gathering demographic information.
             </p>
             <h4>Privacy Policies</h4>
-            <p>You may consult this list to find the Privacy Policy for each of the advertising partners of Subway Now.</p>
+            <p>You may consult this list to find the Privacy Policy for each of the partners of Subway Now.</p>
             <h4>Third Party Privacy Policies</h4>
             <p>Subway Now's Privacy Policy does not apply to other parties or websites. Thus, we are advising you to consult the respective Privacy Policies of these third-party ad servers for more detailed information. It may include their practices and instructions about how to opt-out of certain options.</p>
             <p>Our app uses Mapbox's API for its map. Please refer to <a href="https://www.mapbox.com/legal/privacy" target="_blank">their privacy policy</a> to see how they may use your data.</p>
