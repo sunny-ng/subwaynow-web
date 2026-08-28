@@ -15,9 +15,9 @@ class PrivacyIosModal extends React.Component {
         open={this.props.open} onClose={this.handleOnClose}
         closeIcon dimmer="blurring" closeOnDocumentClick closeOnDimmerClick>
         <Helmet>
-          <title>Subway Now (formerly The Weekendest) - App Privacy Policy</title>
-          <meta property="og:title" content="Subway Now (formerly The Weekendest) - App Privacy Policy" />
-          <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - App Privacy Policy" />
+          <title>Subway Now - App Privacy Policy</title>
+          <meta property="og:title" content="Subway Now - App Privacy Policy" />
+          <meta name="twitter:title" content="Subway Now - App Privacy Policy" />
           <meta property="og:url" content={`https://www.subwaynow.app/privacy-ios`} />
           <meta name="twitter:url" content={`https://www.subwaynow.app/privacy-ios`} />
           <link rel="canonical" href={`https://www.subwaynow.app/privacy-ios`} />

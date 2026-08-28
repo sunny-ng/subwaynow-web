@@ -15,9 +15,9 @@ class ContactModal extends React.Component {
         open={this.props.open} onClose={this.handleOnClose}
         closeIcon dimmer="blurring" closeOnDocumentClick closeOnDimmerClick>
         <Helmet>
-          <title>Subway Now (formerly The Weekendest) - Contact</title>
-          <meta property="og:title" content="Subway Now (formerly The Weekendest) - Contact" />
-          <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Contact" />
+          <title>Subway Now - Contact</title>
+          <meta property="og:title" content="Subway Now - Contact" />
+          <meta name="twitter:title" content="Subway Now - Contact" />
           <meta property="og:url" content={`https://www.subwaynow.app/contact`} />
           <meta name="twitter:url" content={`https://www.subwaynow.app/contact`} />
           <link rel="canonical" href={`https://www.subwaynow.app/contact`} />

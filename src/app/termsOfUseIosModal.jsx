@@ -15,9 +15,9 @@ class TermsOfUseIosModal extends React.Component {
         open={this.props.open} onClose={this.handleOnClose}
         closeIcon dimmer="blurring" closeOnDocumentClick closeOnDimmerClick>
         <Helmet>
-          <title>Subway Now (formerly The Weekendest) - App Terms of Use</title>
-          <meta property="og:title" content="Subway Now (formerly The Weekendest) - Terms of Use" />
-          <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Terms of Use" />
+          <title>Subway Now - App Terms of Use</title>
+          <meta property="og:title" content="Subway Now - Terms of Use" />
+          <meta name="twitter:title" content="Subway Now - Terms of Use" />
           <meta property="og:url" content={`https://www.subwaynow.app/terms-of-use-ios`} />
           <meta name="twitter:url" content={`https://www.subwaynow.app/terms-of-use-ios`} />
           <link rel="canonical" href={`https://www.subwaynow.app/terms-of-use-ios`} />

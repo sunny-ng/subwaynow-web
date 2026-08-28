@@ -2346,12 +2346,12 @@ class Mapbox extends React.Component {
     return (
       <div>
         <Helmet>
-          <title>Subway Now (formerly The Weekendest) - Real-Time New York City Subway Map</title>
+          <title>Subway Now - Real-Time New York City Subway Map</title>
           <meta property="og:url" content="https://www.subwaynow.app" />
           <meta name="twitter:url" content="https://www.subwaynow.app" />
           <link rel="canonical" href="https://www.subwaynow.app" />
-          <meta property="og:title" content="Subway Now (formerly The Weekendest) - Real-Time New York City Subway Map" />
-          <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Real-Time New York City Subway Map" />
+          <meta property="og:title" content="Subway Now - Real-Time New York City Subway Map" />
+          <meta name="twitter:title" content="Subway Now - Real-Time New York City Subway Map" />
           <meta name="Description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />
           <meta property="og:description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />
           <meta name="twitter:description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />

@@ -91,7 +91,7 @@ class StationDetails extends React.Component {
     const { station } = this.props;
     const name = `${ station.name.replace(/ - /g, "–") }${ station.secondary_name ? ` (${station.secondary_name})` : ""}`;
     navigator.share({
-      title: `Subway Now (formerly The Weekendest) - ${name} Station`,
+      title: `Subway Now - ${name} Station`,
       url: `https://www.subwaynow.app/stations/${station.id}`
     });
   }
@@ -512,7 +512,7 @@ class StationDetails extends React.Component {
     const { stations, station, trains, accessibleStations, elevatorOutages } = this.props;
     const { fav } = this.state;
     const name = `${ station.name.replace(/ - /g, "–") }${ station.secondary_name ? ` (${station.secondary_name})` : ""}`;
-    const title = `Subway Now (formerly The Weekendest) - ${name} Station`;
+    const title = `Subway Now - ${name} Station`;
     return (
       <Segment className='details-pane'>
         <Helmet>

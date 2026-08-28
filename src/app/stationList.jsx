@@ -278,12 +278,12 @@ class StationList extends React.Component {
           <div>
             <Input icon={icon} placeholder='Search...' onChange={this.handleChange} onKeyUp={this.handleKeyUp} ref={(input) => { this.queryInput = input; }} className="station-search" />
             <Helmet>
-              <title>Subway Now (formerly The Weekendest) - Stations</title>
+              <title>Subway Now - Stations</title>
               <meta property="og:url" content="https://www.subwaynow.app/stations" />
               <meta name="twitter:url" content="https://www.subwaynow.app/stations" />
               <link rel="canonical" href="https://www.subwaynow.app/stations" />
-              <meta property="og:title" content="Subway Now (formerly The Weekendest) - Stations" />
-              <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Stations" />
+              <meta property="og:title" content="Subway Now - Stations" />
+              <meta name="twitter:title" content="Subway Now - Stations" />
               <meta name="Description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />
               <meta property="og:description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />
               <meta name="twitter:description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." />
@@ -309,12 +309,12 @@ class StationList extends React.Component {
               }
             </List>
             <Helmet>
-              <title>Subway Now (formerly The Weekendest) - Starred Stations</title>
+              <title>Subway Now - Starred Stations</title>
               <meta property="og:url" content="https://www.subwaynow.app/starred" />
               <meta name="twitter:url" content="https://www.subwaynow.app/starred" />
               <link rel="canonical" href="https://www.subwaynow.app/starred" />
-              <meta property="og:title" content="Subway Now (formerly The Weekendest) - Starred Stations" />
-              <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Starred Stations" />
+              <meta property="og:title" content="Subway Now - Starred Stations" />
+              <meta name="twitter:title" content="Subway Now - Starred Stations" />
               <meta name="Description" content="Star your favorite New York City subway stations and view their trains' status, live arrival times and real-time routing." />
               <meta property="og:description" content="Star your favorite New York City subway stations and view their trains' status, live arrival times and real-time routing." />
               <meta name="twitter:description" content="Star your favorite New York City subway stations and view their trains' status, live arrival times and real-time routing." />
@@ -340,12 +340,12 @@ class StationList extends React.Component {
               }
             </List>
             <Helmet>
-              <title>Subway Now (formerly The Weekendest) - Nearby Stations</title>
+              <title>Subway Now - Nearby Stations</title>
               <meta property="og:url" content="https://www.subwaynow.app/nearby" />
               <meta name="twitter:url" content="https://www.subwaynow.app/nearby" />
               <link rel="canonical" href="https://www.subwaynow.app/nearby" />
-              <meta property="og:title" content="Subway Now (formerly The Weekendest) - Nearby Stations" />
-              <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Nearby Stations" />
+              <meta property="og:title" content="Subway Now - Nearby Stations" />
+              <meta name="twitter:title" content="Subway Now - Nearby Stations" />
               <meta name="Description" content="Find the New York City subway stations nearest you, and view their trains' status, live arrival times and real-time routing." />
               <meta property="og:description" content="Find the New York City subway stations nearest you, and view their trains' status, live arrival times and real-time routing." />
               <meta name="twitter:description" content="Find the New York City subway stations nearest you, and view their trains' status, live arrival times and real-time routing." />
@@ -409,12 +409,12 @@ class StationList extends React.Component {
               </Header>
             }
             <Helmet>
-              <title>Subway Now (formerly The Weekendest) - Advisories</title>
+              <title>Subway Now - Advisories</title>
               <meta property="og:url" content="https://www.subwaynow.app/advisories" />
               <meta name="twitter:url" content="https://www.subwaynow.app/advisories" />
               <link rel="canonical" href="https://www.subwaynow.app/advisories" />
-              <meta property="og:title" content="Subway Now (formerly The Weekendest) - Advisories" />
-              <meta name="twitter:title" content="Subway Now (formerly The Weekendest) - Advisories" />
+              <meta property="og:title" content="Subway Now - Advisories" />
+              <meta name="twitter:title" content="Subway Now - Advisories" />
               <meta name="Description" content="View in real-time which New York City subway stations are currently closed or have only one-way train service." />
               <meta property="og:description" content="View in real-time which New York City subway stations are currently closed or have only one-way train service." />
               <meta name="twitter:description" content="View in real-time which New York City subway stations are currently closed or have only one-way train service." />

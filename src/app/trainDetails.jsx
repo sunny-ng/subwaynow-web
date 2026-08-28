@@ -125,7 +125,7 @@ class TrainDetails extends React.Component {
     const name = (train.alternate_name) ? `${train.name} - ${train.alternate_name}` : train.name;
 
     navigator.share({
-      title: `Subway Now (formerly The Weekendest) - ${name} Train`,
+      title: `Subway Now - ${name} Train`,
       url: `https://www.subwaynow.app/trains/${train.id}`
     });
   }
@@ -159,7 +159,7 @@ class TrainDetails extends React.Component {
   render() {
     const { routing, stops, train, trains, stations, accessibleStations, elevatorOutages, displayAccessibleOnly } = this.props;
     const name = (train.alternate_name) ? `${train.name} - ${train.alternate_name}` : train.name;
-    const title = `Subway Now (formerly The Weekendest) - ${name} Train`;
+    const title = `Subway Now - ${name} Train`;
     return (
       <Segment className="details-pane">
         <Helmet>
