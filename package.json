@@ -11,25 +11,21 @@
     "@babel/preset-env": "^7.1.0",
     "@babel/preset-react": "^7.0.0",
     "babel-loader": "^8.0.2",
-    "babel-preset-env": "^1.7.0",
-    "copy-webpack-plugin": "^4.5.2",
-    "css-loader": "^1.0.0",
-    "csvtojson": "^2.0.8",
-    "devtool": "^2.3.1",
-    "file-loader": "^4.2.0",
+    "copy-webpack-plugin": "11.0.0",
+    "css-loader": "6.11.0",
+    "css-minimizer-webpack-plugin": "5.0.1",
     "html-webpack-plugin": "^5.6.0",
-    "node-sass": "^4.13.1",
-    "sass-loader": "^7.1.0",
-    "style-loader": "^0.23.0",
-    "uglifyjs-webpack-plugin": "^2.0.1",
+    "mini-css-extract-plugin": "2.9.0",
+    "sass": "1.77.8",
+    "sass-loader": "13.3.3",
+    "style-loader": "3.3.4",
     "webpack": "^5.91.0",
-    "webpack-cli": "^3.1.1",
-    "webpack-dev-server": "^3.1.9",
-    "webpack-shell-plugin": "^0.5.0"
+    "webpack-cli": "5.1.4",
+    "webpack-dev-server": "4.15.2"
   },
   "scripts": {
-    "start": "webpack-dev-server --history-api-fallback --inline --progress --mode=development",
-    "build": "webpack -p"
+    "start": "webpack serve --mode=development",
+    "build": "webpack --mode=production && node scripts/prerender.js"
   },
   "dependencies": {
     "@svgr/webpack": "^4.3.3",
@@ -45,6 +41,7 @@
     "react-dom": "^16.5.2",
     "react-helmet": "^5.2.1",
     "react-router-dom": "^5.1.2",
+    "semantic-ui-css": "2.3.3",
     "semantic-ui-react": "^0.82.5"
   }
 }

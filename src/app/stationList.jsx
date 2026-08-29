@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import _ from 'lodash';
+import filter from 'lodash/filter';
 import { Header, Segment, List, Input, Icon } from "semantic-ui-react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -126,15 +126,15 @@ class StationList extends React.Component {
 
   stationsWithElevatorOutages() {
     const { elevatorOutages } = this.props;
-    return _.filter(this.stations, (result) => elevatorOutages[result.id]);
+    return filter(this.stations, (result) => elevatorOutages[result.id]);
   }
 
   stationsWithoutService() {
-    return _.filter(this.stations, (result) => result.stops.size === 0);
+    return filter(this.stations, (result) => result.stops.size === 0);
   }
 
   stationsWithOneWayService() {
-    return _.filter(this.stations, (result) => {
+    return filter(this.stations, (result) => {
       return result.stops.size > 0 &&
         (result.northStops.size === 0 || result.southStops.size === 0 && result.id !== 'H01');
     });
@@ -150,7 +150,7 @@ class StationList extends React.Component {
           s.distance = turf.distance(currentLocation, stationLocation, options);
           return s;
         });
-        this.setState({nearbyStations: _.filter(stations, (result) => result.distance <= 1.0).sort((a, b) => a.distance - b.distance).slice(0, 5)});
+        this.setState({nearbyStations: filter(stations, (result) => result.distance <= 1.0).sort((a, b) => a.distance - b.distance).slice(0, 5)});
       });
     }
   }
@@ -165,7 +165,7 @@ class StationList extends React.Component {
 
     const favs = Cookies.get('favs') && Cookies.get('favs').split(",") || [];
     const func = (result) => favs.includes(result.id)
-    const filteredStations = _.filter(this.stations, func)
+    const filteredStations = filter(this.stations, func)
     this.setState({
       stationsDisplayed: filteredStations,
     })
@@ -313,6 +313,7 @@ class StationList extends React.Component {
               <meta property="og:url" content="https://www.subwaynow.app/starred" />
               <meta name="twitter:url" content="https://www.subwaynow.app/starred" />
               <link rel="canonical" href="https://www.subwaynow.app/starred" />
+              <meta name="robots" content="noindex" />
               <meta property="og:title" content="Subway Now - Starred Stations" />
               <meta name="twitter:title" content="Subway Now - Starred Stations" />
               <meta name="Description" content="Star your favorite New York City subway stations and view their trains' status, live arrival times and real-time routing." />
@@ -344,6 +345,7 @@ class StationList extends React.Component {
               <meta property="og:url" content="https://www.subwaynow.app/nearby" />
               <meta name="twitter:url" content="https://www.subwaynow.app/nearby" />
               <link rel="canonical" href="https://www.subwaynow.app/nearby" />
+              <meta name="robots" content="noindex" />
               <meta property="og:title" content="Subway Now - Nearby Stations" />
               <meta name="twitter:title" content="Subway Now - Nearby Stations" />
               <meta name="Description" content="Find the New York City subway stations nearest you, and view their trains' status, live arrival times and real-time routing." />

@@ -1,24 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Global site tag (gtag.js) - Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-127585516-1"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'UA-127585516-1', {'standalone' : window.navigator.standalone === true});
-  </script>
-
   <meta charset="UTF-8">
-  <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.3.3/semantic.min.css"></link>
-  <link href='https://api.mapbox.com/mapbox-gl-js/v2.0.0/mapbox-gl.css' rel='stylesheet' />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Subway Now - Real-Time New York City Subway Map</title>
-
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="Description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." data-react-helmet="true" />
+  <meta name="theme-color" content="#000000">
+
+  <link rel="preconnect" href="https://api.subwaynow.app" crossorigin>
+  <link rel="preconnect" href="https://api.mapbox.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 
   <!-- Start SmartBanner configuration -->
   <meta name="smartbanner:title" content="Subway Now">
@@ -35,6 +27,7 @@
 
   <!-- facebook open graph tags -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Subway Now" />
   <meta property="og:url" content="https://www.subwaynow.app" data-react-helmet="true" />
   <meta property="og:title" content="Subway Now - Real-Time New York City Subway Map" data-react-helmet="true" />
   <meta property="og:description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." data-react-helmet="true" />
@@ -53,15 +46,39 @@
   <link rel="canonical" href="https://www.subwaynow.app" data-react-helmet="true" />
   <link rel="icon" href="<%= require('../images/favicon.png') %>">
   <link rel="apple-touch-icon" href="<%= require('../images/apple-touch-icon.png') %>" />
-  <link rel="sitemap" href="<%= require('../images/sitemap.xml') %>" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
   <script type="application/ld+json">
     {
-      "@context" : "https://schema.org",
-      "@type" : "WebSite",
-      "name" : "Subway Now",
-      "url" : "https://www.subwaynow.app/"
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Subway Now",
+          "url": "https://www.subwaynow.app/"
+        },
+        {
+          "@type": "MobileApplication",
+          "name": "Subway Now - NYC Train Tracker",
+          "operatingSystem": "iOS, Android",
+          "applicationCategory": "TravelApplication",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "installUrl": [
+            "https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418",
+            "https://play.google.com/store/apps/details?id=io.goodservice.theweekendest"
+          ]
+        }
+      ]
     }
+  </script>
+
+  <!-- Global site tag (gtag.js) - Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-127585516-1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'UA-127585516-1', {'standalone' : window.navigator.standalone === true});
   </script>
 </head>
 <body>

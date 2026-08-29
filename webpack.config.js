@@ -1,137 +1,132 @@
-const HtmlWebpackPlugin = require('html-webpack-plugin'); // Require  html-webpack-plugin plugin
+const path = require('path');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-const UglifyJSPlugin = require('uglifyjs-webpack-plugin');
-const WebpackShellPlugin = require('webpack-shell-plugin');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
+const TerserPlugin = require('terser-webpack-plugin');
 const Dotenv = require('dotenv-webpack');
 
-const ENV = process.env.APP_ENV;
-const isTest = ENV === 'test'
-const isProd = ENV === 'prod';
+module.exports = (env, argv) => {
+  const isProd = argv.mode === 'production';
 
-function setDevTool() {  // function to set dev-tool depending on environment
-    if (isTest) {
-      return 'inline-source-map';
-    } else if (isProd) {
-      return 'source-map';
-    } else {
-      return 'eval-source-map';
-    }
-}
+  // Files that must keep a fixed, un-hashed name because they are referenced
+  // externally (robots.txt, sitemaps, app association files, manifests).
+  // Leave data: URIs in third-party CSS alone (semantic-ui embeds fonts inline).
+  const cssLoader = {
+    loader: 'css-loader',
+    options: { url: { filter: (url) => !url.startsWith('data:') } },
+  };
 
-const config = {
-  devtool: setDevTool(),  //Set the devtool
-  entry: __dirname + "/src/app/index.jsx", // webpack entry point. Module to start building dependency graph
-  output: {
-    path: __dirname + '/dist', // Folder to store generated bundle
-    filename: 'bundle.js',  // Name of generated bundle after build
-    publicPath: '/' // public URL of the output directory when referenced in a browser
-  },
-  resolve: {
-    fallback: {
-      fs: false,
-    }
-  },
-  module: {  // where we defined file patterns and their loaders
+  const fixedName = (test) => ({
+    test,
+    type: 'asset/resource',
+    generator: { filename: '[name][ext]' },
+  });
+
+  return {
+    mode: isProd ? 'production' : 'development',
+    devtool: isProd ? false : 'eval-source-map',
+    entry: path.join(__dirname, 'src/app/index.jsx'),
+    output: {
+      path: path.join(__dirname, 'dist'),
+      filename: isProd ? '[name].[contenthash:8].js' : '[name].js',
+      chunkFilename: isProd ? '[name].[contenthash:8].js' : '[name].js',
+      assetModuleFilename: 'assets/[name].[contenthash:8][ext]',
+      publicPath: '/',
+      clean: true,
+    },
+    resolve: {
+      fallback: { fs: false },
+    },
+    module: {
       rules: [
-          {
-            test: /\.jpe?g$|\.ico$|\.gif$|\.png$|\.woff$|\.ttf$|\.wav$|\.mp3$|\.webmanifest$|\.xml$/,
-            use: [
-                {
-                    loader: 'file-loader',
-                    options: {
-                        limit: 1000,
-                        name : '[name].[ext]'
-                    }
-                }
-            ],
+        fixedName(/apple-app-site-association$|assetlinks\.json$|robots\.txt$|\.webmanifest$|sitemap\.xml$/),
+        {
+          test: /\.(jpe?g|gif|png|ico|woff2?|ttf|eot|wav|mp3)$/,
+          type: 'asset/resource',
+        },
+        {
+          test: /\.jsx?$/,
+          use: 'babel-loader',
+          exclude: /node_modules/,
+        },
+        {
+          test: /\.(sass|scss)$/,
+          use: [
+            isProd ? MiniCssExtractPlugin.loader : 'style-loader',
+            cssLoader,
+            'sass-loader',
+          ],
+        },
+        {
+          test: /\.css$/i,
+          use: [
+            isProd ? MiniCssExtractPlugin.loader : 'style-loader',
+            cssLoader,
+          ],
+        },
+        {
+          test: /\.svg$/,
+          issuer: /\.jsx?$/,
+          use: ['@svgr/webpack'],
+        },
+        {
+          // SVGs referenced from CSS (semantic-ui themes) are plain assets.
+          test: /\.svg$/,
+          issuer: /\.css$/,
+          type: 'asset/resource',
+        },
+      ],
+    },
+    optimization: {
+      minimize: isProd,
+      minimizer: [
+        new TerserPlugin({ extractComments: false }),
+        new CssMinimizerPlugin(),
+      ],
+      splitChunks: {
+        chunks: 'all',
+        cacheGroups: {
+          mapbox: {
+            test: /[\\/]node_modules[\\/]mapbox-gl[\\/]/,
+            name: 'mapbox-gl',
+            priority: 20,
           },
-          {
-            test: /apple-app-site-association$/,
-            use: [
-                {
-                    loader: 'file-loader',
-                    options: {
-                        limit: 1000,
-                        name : '[name]'
-                    }
-                }
-            ],
+          vendor: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendor',
+            priority: 10,
           },
-          {
-            test: /robots.txt$/,
-            use: [
-                {
-                    loader: 'file-loader',
-                    options: {
-                        limit: 1000,
-                        name : '[name]'
-                    }
-                }
-            ],
-          },
-          {
-            test: /assetlinks.json$/,
-            use: [
-                {
-                    loader: 'file-loader',
-                    options: {
-                        limit: 1000,
-                        name : '[name]'
-                    }
-                }
-            ],
-          },
-          {
-            test: /\.js[x]?$/,
-            use: 'babel-loader',
-            exclude: [
-              /node_modules/
-            ]
-          },
-          {
-            test: /\.(sass|scss)$/,
-            use: [{
-                loader: "style-loader" // creates style nodes from JS strings
-            }, {
-                loader: "css-loader" // translates CSS into CommonJS
-            }, {
-                loader: "sass-loader" // compiles Sass to CSS
-            }]
-          },
-          {
-            test: /\.css$/i,
-            use: ['style-loader', 'css-loader'],
-          },
-          {
-            test: /\.svg$/,
-            use: ['@svgr/webpack'],
-          },
-      ]
-  },
-  plugins: [  // Array of plugins to apply to build chunk
+        },
+      },
+      runtimeChunk: 'single',
+    },
+    plugins: [
       new HtmlWebpackPlugin({
-          template: __dirname + "/src/public/index.html",
-          inject: 'body'
+        template: path.join(__dirname, 'src/public/index.html'),
+        scriptLoading: 'defer',
+        minify: isProd ? {
+          collapseWhitespace: true,
+          removeComments: true,
+          minifyJS: true,
+        } : false,
       }),
-      new Dotenv()
-  ],
-  devServer: {  // configuration for webpack-dev-server
-      contentBase: './src/public',  //source of static assets
-      port: 7700, // port to run dev-server
-      disableHostCheck: true,
-  },
+      new Dotenv(),
+      ...(isProd ? [new MiniCssExtractPlugin({ filename: '[name].[contenthash:8].css' })] : []),
+      new CopyWebpackPlugin({
+        patterns: [
+          { from: path.join(__dirname, 'src/public'), globOptions: { ignore: ['**/index.html', '**/.DS_Store'] } },
+          { from: path.join(__dirname, 'src/data/station_details.json'), to: 'station_details.json' },
+        ],
+      }),
+    ],
+    devServer: {
+      static: { directory: path.join(__dirname, 'src/public') },
+      port: 7700,
+      allowedHosts: 'all',
+      historyApiFallback: true,
+      hot: true,
+    },
+    performance: { hints: false },
+  };
 };
-
-// Minify and copy assets in production
-if(isProd) {  // plugins to use in a production environment
-    config.plugins.push(
-        new UglifyJSPlugin(),  // minify the chunk
-        new CopyWebpackPlugin([{  // copy assets to public folder
-          from: __dirname + '/src/public'
-        }])
-    );
-};
-
-
-
-module.exports = config;

@@ -4,16 +4,18 @@ import mapboxgl from 'mapbox-gl';
 import { Responsive, Checkbox, Header, Segment, Statistic, Tab, Button, Loader, Icon, Menu, List, Grid, Image } from "semantic-ui-react";
 import { BrowserRouter as Router, Route, Link, Switch, Redirect, withRouter } from "react-router-dom";
 import { Helmet } from "react-helmet";
-import { debounce, filter, map } from 'lodash';
+import debounce from 'lodash/debounce';
+import filter from 'lodash/filter';
+import map from 'lodash/map';
 import * as Cookies from 'es-cookie';
 import * as turf from './vendor/turf.js';
 import KofiButton from "kofi-button"
 
 import LegendModal from './legendModal.jsx';
-import ContactModal from './contactModal.jsx'
-import PrivacyIosModal from './privacyIosModal.jsx'
-import PrivacyAndroidModal from './privacyAndroidModal.jsx'
-import TermsOfUseIosModal from './termsOfUseIosModal.jsx'
+const ContactModal = React.lazy(() => import('./contactModal.jsx'));
+const PrivacyIosModal = React.lazy(() => import('./privacyIosModal.jsx'));
+const PrivacyAndroidModal = React.lazy(() => import('./privacyAndroidModal.jsx'));
+const TermsOfUseIosModal = React.lazy(() => import('./termsOfUseIosModal.jsx'));
 import OverlayControls from './overlayControls.jsx';
 import TrainList from './trainList.jsx';
 import TrainDetails from './trainDetails.jsx';
@@ -23,10 +25,11 @@ import StationDetails from './stationDetails.jsx';
 import header from "./images/header.png";
 import googleplay from "./images/googleplay.png";
 
-import stationData from '../data/station_details.json';
 
 const apiUrl = 'https://api.subwaynow.app/routes/?detailed=1';
 const stopsUrl = 'https://api.subwaynow.app/stops/';
+const stationDataUrl = '/station_details.json';
+let stationData = null;
 const stations = {};
 const stationLocations = {};
 const center = [-73.98119, 40.75855]
@@ -93,18 +96,6 @@ class Mapbox extends React.Component {
       },
       elevatorOutages: {},
     };
-    Object.keys(stationData).forEach((key) => {
-      stations[key] = stationData[key];
-      stations[key]["id"] = key;
-      stations[key]["northStops"] = new Set();
-      stations[key]["southStops"] = new Set();
-      stations[key]["passed"] = new Set();
-      stations[key]["stops"] = new Set();
-      stations[key]["transfers"] = new Set();
-      stations[key]["busTransfers"] = [];
-      stations[key]["connections"] = [];
-      stationLocations[`${stationData[key].longitude}-${stationData[key].latitude}`] = key
-    });
     this.showAll = true;
     this.mapLoaded = false;
     this.initialized = false;
@@ -189,7 +180,40 @@ class Mapbox extends React.Component {
     });
   }
 
+  initStations(data) {
+    stationData = data;
+    Object.keys(stationData).forEach((key) => {
+      stations[key] = stationData[key];
+      stations[key]["id"] = key;
+      stations[key]["northStops"] = new Set();
+      stations[key]["southStops"] = new Set();
+      stations[key]["passed"] = new Set();
+      stations[key]["stops"] = new Set();
+      stations[key]["transfers"] = new Set();
+      stations[key]["busTransfers"] = [];
+      stations[key]["connections"] = [];
+      stationLocations[`${stationData[key].longitude}-${stationData[key].latitude}`] = key
+    });
+  }
+
+  fetchStationData() {
+    if (stationData || this.stationDataRequest) {
+      return;
+    }
+    this.stationDataRequest = fetch(stationDataUrl)
+      .then(response => response.json())
+      .then(data => {
+        this.initStations(data);
+        this.processRoutings();
+      })
+      .catch(() => {
+        // allow a retry on the next fetchData() tick
+        this.stationDataRequest = null;
+      });
+  }
+
   fetchData() {
+    this.fetchStationData();
     this.setState({loading: true}, () => {
       fetch(stopsUrl)
         .then(response => response.json())
@@ -206,17 +230,17 @@ class Mapbox extends React.Component {
                 outages[stop.id] = stop.accessibility.advisories;
               }
             }
-            stop.transfers?.forEach((toStop) => {
-              if (stations[stop.id]) {
-                stations[stop.id]["transfers"].add(toStop);
-              }
-            })
             stops[stop.id] = stop;
-            if (stop.bus_transfers) {
-              stations[stop.id]["busTransfers"] = stop.bus_transfers;
-            }
-            if (stop.connections) {
-              stations[stop.id]["connections"] = stop.connections;
+            if (stations[stop.id]) {
+              stop.transfers?.forEach((toStop) => {
+                stations[stop.id]["transfers"].add(toStop);
+              });
+              if (stop.bus_transfers) {
+                stations[stop.id]["busTransfers"] = stop.bus_transfers;
+              }
+              if (stop.connections) {
+                stations[stop.id]["connections"] = stop.connections;
+              }
             }
           });
           this.setState({ stops: stops, accessibleStations: accessibleStations, elevatorOutages: outages }, this.processRoutings);
@@ -238,11 +262,18 @@ class Mapbox extends React.Component {
 
   processRoutings() {
     const { trains, stops } = this.state;
-    if (!trains || !stops) {
+    if (!trains || !stops || !stationData) {
       return;
     }
     Object.keys(stationData).forEach((key) => {
+      const stop = stops[key];
+      if (!stop) {
+        return;
+      }
       stations[key] = stationData[key];
+      stations[key]["transfers"] = new Set(stop.transfers || []);
+      stations[key]["busTransfers"] = stop.bus_transfers || [];
+      stations[key]["connections"] = stop.connections || [];
       stations[key]["passed"] = new Set();
       stations[key]["stops"] = new Set(Object.keys(stops[key].routes));
       stations[key]["northStops"] = new Set(Object.keys(stops[key].routes).filter((trainId) => {
@@ -1032,14 +1063,14 @@ class Mapbox extends React.Component {
     this.props.history.push(path);
   }
 
-  debounceLayerNavigate = _.debounce((path) => {
+  debounceLayerNavigate = debounce((path) => {
     this.debounceNavigate(path);
   }, 300, {
     'leading': true,
     'trailing': false
   });
 
-  debounceNavigate = _.debounce(this.navigate, 450, {
+  debounceNavigate = debounce(this.navigate, 450, {
     'leading': false,
     'trailing': true
   });
@@ -2473,7 +2504,7 @@ class Mapbox extends React.Component {
                   if (props.match.params.id) {
                     if (trains[props.match.params.id] && props.match.params.tripId) {
                       const tripId = props.match.params.tripId.replace('-', '..');
-                      const trip = _.map(trains[props.match.params.id].trips, (d) => d.find((t) => t.id === tripId)).find(x => x);
+                      const trip = map(trains[props.match.params.id].trips, (d) => d.find((t) => t.id === tripId)).find(x => x);
                       const direction = Object.keys(trains[props.match.params.id].trips).find((d) => {
                         return trains[props.match.params.id].trips[d].includes(trip);
                       });
@@ -2570,16 +2601,16 @@ class Mapbox extends React.Component {
                   return this.renderListings(4);
                 }} />
                 <Route path="/contact" render={() => {
-                  return (<ContactModal open={true} />)
+                  return (<React.Suspense fallback={null}><ContactModal open={true} /></React.Suspense>)
                 }} />
                 <Route path="/privacy-ios" render={() => {
-                  return (<PrivacyIosModal open={true} />)
+                  return (<React.Suspense fallback={null}><PrivacyIosModal open={true} /></React.Suspense>)
                 }} />
                 <Route path="/privacy-android" render={() => {
-                  return (<PrivacyAndroidModal open={true} />)
+                  return (<React.Suspense fallback={null}><PrivacyAndroidModal open={true} /></React.Suspense>)
                 }} />
                 <Route path="/terms-of-use-ios" render={() => {
-                  return (<TermsOfUseIosModal open={true} />)
+                  return (<React.Suspense fallback={null}><TermsOfUseIosModal open={true} /></React.Suspense>)
                 }} />
                 <Route render={() => <Redirect to="/trains" /> } />
               </Switch>

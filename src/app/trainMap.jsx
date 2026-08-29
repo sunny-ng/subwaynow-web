@@ -1,6 +1,6 @@
 import React from 'react';
 import TrainMapStop from './trainMapStop.jsx';
-import { cloneDeep } from "lodash";
+import cloneDeep from "lodash/cloneDeep";
 
 const M_TRAIN_SHUFFLE = ["M21", "M20", "M19", "M18", "M16", "M14", "M13", "M12", "M11"];
 

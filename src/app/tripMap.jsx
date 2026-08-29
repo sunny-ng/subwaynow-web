@@ -1,6 +1,6 @@
 import React from 'react';
 import TrainMapStop from './trainMapStop.jsx';
-import { cloneDeep } from "lodash";
+import cloneDeep from "lodash/cloneDeep";
 
 class TripMap extends React.Component {  
   normalizeTrip(trip, currentTime) {
