@@ -8,9 +8,57 @@
   <meta name="Description" content="First and only realtime live map for the MTA New York City Subway. See train locations, current service patterns, planned service changes, and more accurate arrival times." data-react-helmet="true" />
   <meta name="theme-color" content="#000000">
 
+  <%
+    // URL of an on-demand chunk, so it can be requested before the bundles run.
+    const chunkUrl = (name) => {
+      const chunk = compilation.namedChunks.get(name);
+      const file = chunk && [...chunk.files].find((f) => f.endsWith('.js'));
+      return file ? `/${file}` : null;
+    };
+  %>
+  <script>
+    (function () {
+      var modals = <%= JSON.stringify({
+        '/contact': chunkUrl('contactModal'),
+        '/privacy-ios': chunkUrl('privacyIosModal'),
+        '/privacy-android': chunkUrl('privacyAndroidModal'),
+        '/terms-of-use-ios': chunkUrl('termsOfUseIosModal'),
+      }) %>;
+      var mapbox = <%= JSON.stringify(chunkUrl('mapbox-gl')) %>;
+      var modal = modals[location.pathname.replace(/\/$/, '')];
+
+      function preload(href, priority) {
+        if (!href) return;
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'script';
+        link.href = href;
+        link.setAttribute('fetchpriority', priority);
+        document.head.appendChild(link);
+      }
+
+      if (modal) {
+        // Static text: needs neither the map nor live data.
+        preload(modal, 'high');
+      } else {
+        preload(mapbox, 'low');
+        if (window.fetch) {
+          // Picked up by fetchJson() in mapbox.jsx
+          window.earlyFetches = {};
+          ['/station_details.json', 'https://api.subwaynow.app/stops/', 'https://api.subwaynow.app/routes/?detailed=1'].forEach(function (url) {
+            var request = window.earlyFetches[url] = fetch(url);
+            request.catch(function () {}); // the app retries
+          });
+        }
+      }
+    })();
+  </script>
+
   <link rel="preconnect" href="https://api.subwaynow.app" crossorigin>
   <link rel="preconnect" href="https://api.mapbox.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700,400italic,700italic&subset=latin&display=swap" media="print" onload="this.media='all'">
 
   <!-- Start SmartBanner configuration -->
   <meta name="smartbanner:title" content="Subway Now">

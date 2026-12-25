@@ -63,6 +63,7 @@ module.exports = (env, argv) => {
           use: [
             isProd ? MiniCssExtractPlugin.loader : 'style-loader',
             cssLoader,
+            path.join(__dirname, 'scripts/strip-remote-imports.js'),
           ],
         },
         {
@@ -87,14 +88,11 @@ module.exports = (env, argv) => {
       splitChunks: {
         chunks: 'all',
         cacheGroups: {
-          mapbox: {
-            test: /[\\/]node_modules[\\/]mapbox-gl[\\/]/,
-            name: 'mapbox-gl',
-            priority: 20,
-          },
           vendor: {
             test: /[\\/]node_modules[\\/]/,
             name: 'vendor',
+            // Initial only, so that on-demand mapbox-gl stays in its own chunk.
+            chunks: 'initial',
             priority: 10,
           },
         },

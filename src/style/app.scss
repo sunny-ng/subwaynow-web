@@ -117,6 +117,17 @@ h1.yellow a, h3.yellow a {
   border-radius: 1rem !important;
 }
 
+// While a modal is open, its blur filter makes this element the containing block
+// of the map and infobox. Without a size of its own, the map collapses and a map
+// created at that point (deep links to modals) stays cut off after closing.
+#index {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
 .mapbox {
   top: 0px;
   bottom: 0;

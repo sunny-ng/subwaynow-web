@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
-import 'semantic-ui-css/semantic.min.css';
+import './semantic.js';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import * as smartbanner from './vendor/smartbanner.min.js';
 import './vendor/smartbanner.min.css';

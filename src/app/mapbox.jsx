@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import mapboxgl from 'mapbox-gl';
-import { Responsive, Checkbox, Header, Segment, Statistic, Tab, Button, Loader, Icon, Menu, List, Grid, Image } from "semantic-ui-react";
+import { Responsive, Checkbox, Header, Segment, Tab, Button, Loader, Icon, Menu, List, Grid, Image } from "semantic-ui-react";
 import { BrowserRouter as Router, Route, Link, Switch, Redirect, withRouter } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import debounce from 'lodash/debounce';
@@ -12,10 +11,10 @@ import * as turf from './vendor/turf.js';
 import KofiButton from "kofi-button"
 
 import LegendModal from './legendModal.jsx';
-const ContactModal = React.lazy(() => import('./contactModal.jsx'));
-const PrivacyIosModal = React.lazy(() => import('./privacyIosModal.jsx'));
-const PrivacyAndroidModal = React.lazy(() => import('./privacyAndroidModal.jsx'));
-const TermsOfUseIosModal = React.lazy(() => import('./termsOfUseIosModal.jsx'));
+const ContactModal = React.lazy(() => import(/* webpackChunkName: "contactModal" */ './contactModal.jsx'));
+const PrivacyIosModal = React.lazy(() => import(/* webpackChunkName: "privacyIosModal" */ './privacyIosModal.jsx'));
+const PrivacyAndroidModal = React.lazy(() => import(/* webpackChunkName: "privacyAndroidModal" */ './privacyAndroidModal.jsx'));
+const TermsOfUseIosModal = React.lazy(() => import(/* webpackChunkName: "termsOfUseIosModal" */ './termsOfUseIosModal.jsx'));
 import OverlayControls from './overlayControls.jsx';
 import TrainList from './trainList.jsx';
 import TrainDetails from './trainDetails.jsx';
@@ -68,7 +67,21 @@ const STATIONS_THAT_OVERLAP_EACH_OTHER = {
 
 const MANHATTAN_TILT = 29;
 
-mapboxgl.accessToken = process.env.MAPBOX_TOKEN;
+// mapbox-gl is by far the largest dependency, so it is loaded separately and the
+// info panel never waits for it.
+let mapboxgl = null;
+const mapboxRequest = import(/* webpackChunkName: "mapbox-gl" */ 'mapbox-gl');
+
+// index.html starts these requests before the bundles have been downloaded.
+// Each one is only good for the first load; refreshes must hit the network.
+const fetchJson = (url) => {
+  const early = window.earlyFetches && window.earlyFetches[url];
+  if (early) {
+    delete window.earlyFetches[url];
+    return early.catch(() => fetch(url)).then(response => response.json());
+  }
+  return fetch(url).then(response => response.json());
+};
 
 class Mapbox extends React.Component {
   constructor(props) {
@@ -82,6 +95,7 @@ class Mapbox extends React.Component {
       displayTrainPositions: true,
       displayAdditionalTrips: true,
       loading: true,
+      dataReady: false,
       loadingGeolocation: false,
       processedRoutings: {},
       routingByDirection: {},
@@ -98,7 +112,8 @@ class Mapbox extends React.Component {
     };
     this.showAll = true;
     this.mapLoaded = false;
-    this.initialized = false;
+    this.mapReady = false;
+    this.pendingView = null;
     this.calculatedPaths = {};
     this.props.history.listen((location) => {
       gtag('event', 'page_view', {
@@ -112,12 +127,20 @@ class Mapbox extends React.Component {
     this.selectedStations = [];
     this.selectedTripCoords = null;
     this.clickCount = 0;
-    this.triggerGeolocationOnLoad = false;
   }
   
   componentDidMount() {
     this.fetchData();
+    this.dataTimer = setInterval(this.fetchData.bind(this), 15000);
 
+    mapboxRequest.then((module) => {
+      mapboxgl = module.default;
+      mapboxgl.accessToken = process.env.MAPBOX_TOKEN;
+      this.initMap();
+    }).catch((e) => console.error('Unable to load map', e));
+  }
+
+  initMap() {
     this.map = new mapboxgl.Map({
       container: this.mapContainer,
       style: 'mapbox://styles/theweekendest/clro3gt8l005501p2datf8fd8?optimize=true',
@@ -145,9 +168,8 @@ class Mapbox extends React.Component {
 
     this.map.on('load', () => {
       this.mapLoaded = true;
-      this.dataTimer = setInterval(this.fetchData.bind(this), 15000);
-      if (this.triggerGeolocationOnLoad) {
-        this.geoControl.trigger();
+      if (this.state.dataReady) {
+        this.calculateOffsets();
       }
       window.dispatchEvent(new Event("resize"));
     });
@@ -180,6 +202,16 @@ class Mapbox extends React.Component {
     });
   }
 
+  // Runs once the routes are drawn on the map. Only the latest view requested
+  // before then matters, as the user may have navigated in the meantime.
+  whenMapReady(callback) {
+    if (this.mapReady) {
+      callback();
+    } else {
+      this.pendingView = callback;
+    }
+  }
+
   initStations(data) {
     stationData = data;
     Object.keys(stationData).forEach((key) => {
@@ -200,8 +232,7 @@ class Mapbox extends React.Component {
     if (stationData || this.stationDataRequest) {
       return;
     }
-    this.stationDataRequest = fetch(stationDataUrl)
-      .then(response => response.json())
+    this.stationDataRequest = fetchJson(stationDataUrl)
       .then(data => {
         this.initStations(data);
         this.processRoutings();
@@ -215,8 +246,7 @@ class Mapbox extends React.Component {
   fetchData() {
     this.fetchStationData();
     this.setState({loading: true}, () => {
-      fetch(stopsUrl)
-        .then(response => response.json())
+      fetchJson(stopsUrl)
         .then(data => {
           const accessibleStations = { north: [], south: [] };
           const outages = {};
@@ -246,8 +276,7 @@ class Mapbox extends React.Component {
           this.setState({ stops: stops, accessibleStations: accessibleStations, elevatorOutages: outages }, this.processRoutings);
         });
 
-      fetch(apiUrl)
-        .then(response => response.json())
+      fetchJson(apiUrl)
         .then(data => {
           this.setState({
             trains: data.routes,
@@ -357,6 +386,7 @@ class Mapbox extends React.Component {
     });
 
     this.setState({
+      dataReady: true,
       processedRoutings: processedRoutings,
       routeStops: routeStops,
       routingByDirection: routingByDirection,
@@ -367,9 +397,6 @@ class Mapbox extends React.Component {
 
   calculateOffsets() {
     if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.calculateOffsets();
-      });
       return;
     }
 
@@ -531,6 +558,14 @@ class Mapbox extends React.Component {
     this.renderOverlays();
     this.renderStops();
     this.renderTrainPositions();
+
+    if (!this.mapReady) {
+      this.mapReady = true;
+      if (this.pendingView) {
+        this.pendingView();
+        this.pendingView = null;
+      }
+    }
   }
 
   renderTrainPositions(callback) {
@@ -538,9 +573,6 @@ class Mapbox extends React.Component {
     const currentTime = Date.now() / 1000;
 
     if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.renderTrainPositions();
-      });
       return;
     }
 
@@ -636,17 +668,12 @@ class Mapbox extends React.Component {
     this.map.setLayerZoomRange("TrainPositions", this.selectedTrains.length === 1 || this.selectedTrip ? 0 : 12,);
     this.map.setLayoutProperty("TrainPositions", "visibility", "visible");
     this.map.moveLayer("TrainPositions");
-
-    this.initialized = true;
   }
 
   renderTrip(callback) {
     const { trains, offsets, trainPositions, processedRoutings } = this.state;
 
     if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.renderTrip();
-      });
       return;
     }
 
@@ -943,9 +970,6 @@ class Mapbox extends React.Component {
     }
 
     if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.renderOverlays();
-      });
       return;
     }
 
@@ -1163,6 +1187,10 @@ class Mapbox extends React.Component {
   }
 
   renderStops() {
+    if (!this.mapLoaded) {
+      return;
+    }
+
     if (this.map.getSource("TrainOutlines")) {
       this.map.getSource("TrainOutlines").setData(this.lineOutlineGeoJson());
     } else {
@@ -2023,6 +2051,10 @@ class Mapbox extends React.Component {
   }
 
   renderSelectedTrain() {
+    if (!this.mapReady) {
+      return;
+    }
+
     const { trains, displayAdditionalTrips } = this.state;
     const train = this.selectedTrains[0];
     trainIds.forEach((t) => {
@@ -2229,33 +2261,15 @@ class Mapbox extends React.Component {
 
 
   handleMountTrainDetails = (train, coords, zoom) => {
-    if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.goToTrain(train, coords, zoom);
-      });
-      return;
-    }
-    this.goToTrain(train, coords, zoom);
+    this.whenMapReady(() => this.goToTrain(train, coords, zoom));
   }
 
   handleMountTripDetails = (trip, direction, train) => {
-    if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.goToTrip(trip, direction, train);
-      });
-      return;
-    }
-    this.goToTrip(trip, direction, train);
+    this.whenMapReady(() => this.goToTrip(trip, direction, train));
   }
 
   handleMountStationDetails = (station) => {
-    if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.goToStations([station], true);
-      });
-      return;
-    }
-    this.goToStations([station], true);
+    this.whenMapReady(() => this.goToStations([station], true));
   }
 
   handleTrainList = () => {
@@ -2273,34 +2287,24 @@ class Mapbox extends React.Component {
       }
     }
 
-    if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        this.resetView(coords, zoom, bearing);
-      });
-      return;
-    }
-    this.resetView(coords, zoom, bearing);
+    this.whenMapReady(() => this.resetView(coords, zoom, bearing));
   }
 
   handleStationList = (stations, includeTrains) => {
-    if (!this.mapLoaded) {
-      this.map.on('load', () => {
-        if (stations && stations.length > 0) {
-          this.goToStations(stations, includeTrains);
-        } else {
-          this.resetView();
-        }
-      });
-      return;
-    }
-    if (stations && stations.length > 0) {
-      this.goToStations(stations, includeTrains);
-    } else {
-      this.resetView();
-    }
+    this.whenMapReady(() => {
+      if (stations && stations.length > 0) {
+        this.goToStations(stations, includeTrains);
+      } else {
+        this.resetView();
+      }
+    });
   }
 
   handleResetMap = () => {
+    if (!this.map) {
+      this.props.history.push('/trains');
+      return;
+    }
     const center = this.map.getCenter();
     const zoom = this.map.getZoom();
     const bearing = this.map.getBearing();
@@ -2308,6 +2312,9 @@ class Mapbox extends React.Component {
   }
 
   handleRealignMap = () => {
+    if (!this.mapReady) {
+      return;
+    }
     if (navigator.geolocation) {
       this.setState({ loading: true, loadingGeolocation: true });
       navigator.geolocation.getCurrentPosition(e => {
@@ -2446,7 +2453,7 @@ class Mapbox extends React.Component {
   }
 
   render() {
-    const { loading, trains, stops, timestamp, blogPost, accessibleStations, elevatorOutages,
+    const { loading, dataReady, trains, stops, timestamp, blogPost, accessibleStations, elevatorOutages,
       displayProblems, displayDelays, displaySlowSpeeds, displayLongHeadways, displayTrainPositions, displayAccessibleOnly, displayAdditionalTrips } = this.state;
     return (
       <Responsive as='div' fireOnMount onUpdate={this.handleOnUpdate}>
@@ -2489,133 +2496,130 @@ class Mapbox extends React.Component {
             </Button>
           </Responsive>
           <div ref={el => this.infoBox = el} className="inner-infobox">
-            {
-              this.initialized &&
-              <Switch>
-                <Route path="/android" render={() => {
-                  window.location.href = "https://play.google.com/store/apps/details?id=io.goodservice.theweekendest";
-                  return null;
-                }} />
-                <Route path="/ios" render={() => {
-                  window.location.href = "https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418";
-                  return null;
-                }} />
-                <Route path="/trains/:id?/:tripId?" render={(props) => {
-                  if (props.match.params.id) {
-                    if (trains[props.match.params.id] && props.match.params.tripId) {
-                      const tripId = props.match.params.tripId.replace('-', '..');
-                      const trip = map(trains[props.match.params.id].trips, (d) => d.find((t) => t.id === tripId)).find(x => x);
-                      const direction = Object.keys(trains[props.match.params.id].trips).find((d) => {
-                        return trains[props.match.params.id].trips[d].includes(trip);
-                      });
+            <Switch>
+              <Route path="/android" render={() => {
+                window.location.href = "https://play.google.com/store/apps/details?id=io.goodservice.theweekendest";
+                return null;
+              }} />
+              <Route path="/ios" render={() => {
+                window.location.href = "https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418";
+                return null;
+              }} />
+              <Route path="/contact" render={() => {
+                return (<React.Suspense fallback={null}><ContactModal open={true} /></React.Suspense>)
+              }} />
+              <Route path="/privacy-ios" render={() => {
+                return (<React.Suspense fallback={null}><PrivacyIosModal open={true} /></React.Suspense>)
+              }} />
+              <Route path="/privacy-android" render={() => {
+                return (<React.Suspense fallback={null}><PrivacyAndroidModal open={true} /></React.Suspense>)
+              }} />
+              <Route path="/terms-of-use-ios" render={() => {
+                return (<React.Suspense fallback={null}><TermsOfUseIosModal open={true} /></React.Suspense>)
+              }} />
+              { !dataReady && <Route render={() => null} /> }
+              <Route path="/trains/:id?/:tripId?" render={(props) => {
+                if (props.match.params.id) {
+                  if (trains[props.match.params.id] && props.match.params.tripId) {
+                    const tripId = props.match.params.tripId.replace('-', '..');
+                    const trip = map(trains[props.match.params.id].trips, (d) => d.find((t) => t.id === tripId)).find(x => x);
+                    const direction = Object.keys(trains[props.match.params.id].trips).find((d) => {
+                      return trains[props.match.params.id].trips[d].includes(trip);
+                    });
 
-                      if (!trip || Object.keys(trip.stops).length < 1) {
-                        return (
-                          <Redirect to={`/trains/${props.match.params.id}`} />
-                        );
-                      }
+                    if (!trip || Object.keys(trip.stops).length < 1) {
                       return (
-                        <TripDetails trip={trip} trains={trains} stops={stops} direction={direction} stations={stations}
-                          train={trains[props.match.params.id]}
-                          accessibleStations={accessibleStations}
-                          elevatorOutages={elevatorOutages}
-                          handleResetMap={this.handleResetMap}
-                          handleOnMount={this.handleMountTripDetails} infoBox={this.infoBox}
-                        />
+                        <Redirect to={`/trains/${props.match.params.id}`} />
                       );
-                    } else {
-                      if (trains[props.match.params.id]) {
-                        const hash = location.hash.substr(1).split('/');
-                        let coords = null;
-                        let zoom = null;
-
-                        if (hash.length > 1) {
-                          const coordsArray = hash[0].split(',');
-                          if (coordsArray.length > 1) {
-                            coords = [coordsArray[1], coordsArray[0]];
-                            zoom = hash[1];
-                          }
-                        }
-
-                        return (
-                          <TrainDetails stops={stops} stations={stations}
-                            accessibleStations={accessibleStations}
-                            elevatorOutages={elevatorOutages}
-                            train={trains[props.match.params.id]} trains={trains}
-                            displayProblems={displayProblems} displayDelays={displayDelays} displaySlowSpeeds={displaySlowSpeeds}
-                            displayTrainPositions={displayTrainPositions} displayAccessibleOnly={displayAccessibleOnly}
-                            displayLongHeadways={displayLongHeadways} displayAdditionalTrips={displayAdditionalTrips}
-                            handleDisplayProblemsToggle={this.handleDisplayProblemsToggle}
-                            handleDisplayDelaysToggle={this.handleDisplayDelaysToggle} handleDisplaySlowSpeedsToggle={this.handleDisplaySlowSpeedsToggle}
-                            handleDisplayLongHeadwaysToggle={this.handleDisplayLongHeadwaysToggle} handleDisplayAccessibleOnlyToggle={this.handleDisplayAccessibleOnlyToggle}
-                            handleDisplayTrainPositionsToggle={this.handleDisplayTrainPositionsToggle}
-                            handleDisplayAdditionalTripsToggle={this.handleDisplayAdditionalTripsToggle}
-                            handleResetMap={this.handleResetMap}
-                            handleOnMount={this.handleMountTrainDetails} coords={coords} zoom={zoom} infoBox={this.infoBox}
-                          />
-                        );
-                      } else {
-                        return (
-                          <Redirect to={`/trains/`} />
-                        );
-                      }
                     }
+                    return (
+                      <TripDetails trip={trip} trains={trains} stops={stops} direction={direction} stations={stations}
+                        train={trains[props.match.params.id]}
+                        accessibleStations={accessibleStations}
+                        elevatorOutages={elevatorOutages}
+                        handleResetMap={this.handleResetMap}
+                        handleOnMount={this.handleMountTripDetails} infoBox={this.infoBox}
+                      />
+                    );
                   } else {
-                    this.triggerGeolocationOnLoad = true;
-                    return this.renderListings(0);
-                  }
-                }} />
-                <Route path="/stations/:id?" render={(props) => {
-                  if (props.match.params.id) {
-                    if (stations[props.match.params.id]) {
+                    if (trains[props.match.params.id]) {
+                      const hash = location.hash.substr(1).split('/');
+                      let coords = null;
+                      let zoom = null;
+
+                      if (hash.length > 1) {
+                        const coordsArray = hash[0].split(',');
+                        if (coordsArray.length > 1) {
+                          coords = [coordsArray[1], coordsArray[0]];
+                          zoom = hash[1];
+                        }
+                      }
+
                       return (
-                        <StationDetails trains={trains} station={stations[props.match.params.id]} stations={stations}
+                        <TrainDetails stops={stops} stations={stations}
                           accessibleStations={accessibleStations}
                           elevatorOutages={elevatorOutages}
+                          train={trains[props.match.params.id]} trains={trains}
                           displayProblems={displayProblems} displayDelays={displayDelays} displaySlowSpeeds={displaySlowSpeeds}
                           displayTrainPositions={displayTrainPositions} displayAccessibleOnly={displayAccessibleOnly}
-                          displayLongHeadways={displayLongHeadways} handleDisplayProblemsToggle={this.handleDisplayProblemsToggle}
+                          displayLongHeadways={displayLongHeadways} displayAdditionalTrips={displayAdditionalTrips}
+                          handleDisplayProblemsToggle={this.handleDisplayProblemsToggle}
                           handleDisplayDelaysToggle={this.handleDisplayDelaysToggle} handleDisplaySlowSpeedsToggle={this.handleDisplaySlowSpeedsToggle}
                           handleDisplayLongHeadwaysToggle={this.handleDisplayLongHeadwaysToggle} handleDisplayAccessibleOnlyToggle={this.handleDisplayAccessibleOnlyToggle}
                           handleDisplayTrainPositionsToggle={this.handleDisplayTrainPositionsToggle}
+                          handleDisplayAdditionalTripsToggle={this.handleDisplayAdditionalTripsToggle}
                           handleResetMap={this.handleResetMap}
-                          handleOnMount={this.handleMountStationDetails} infoBox={this.infoBox}
+                          handleOnMount={this.handleMountTrainDetails} coords={coords} zoom={zoom} infoBox={this.infoBox}
                         />
-                      )
+                      );
                     } else {
                       return (
-                        <Redirect to={`/stations/`} />
+                        <Redirect to={`/trains/`} />
                       );
                     }
-                  } else {
-                    return this.renderListings(1);
                   }
-                }} />
-                <Route path="/starred" render={() => {
-                  return this.renderListings(2);
-                }} />
-                <Route path="/nearby" render={() => {
-                  return this.renderListings(3);
-                }} />
-                <Route path="/advisories" render={() => {
-                  return this.renderListings(4);
-                }} />
-                <Route path="/contact" render={() => {
-                  return (<React.Suspense fallback={null}><ContactModal open={true} /></React.Suspense>)
-                }} />
-                <Route path="/privacy-ios" render={() => {
-                  return (<React.Suspense fallback={null}><PrivacyIosModal open={true} /></React.Suspense>)
-                }} />
-                <Route path="/privacy-android" render={() => {
-                  return (<React.Suspense fallback={null}><PrivacyAndroidModal open={true} /></React.Suspense>)
-                }} />
-                <Route path="/terms-of-use-ios" render={() => {
-                  return (<React.Suspense fallback={null}><TermsOfUseIosModal open={true} /></React.Suspense>)
-                }} />
-                <Route render={() => <Redirect to="/trains" /> } />
-              </Switch>
-            }
-            <Loader active={!(trains && Object.keys(trains.length > 0))} />
+                } else {
+                  return this.renderListings(0);
+                }
+              }} />
+              <Route path="/stations/:id?" render={(props) => {
+                if (props.match.params.id) {
+                  if (stations[props.match.params.id]) {
+                    return (
+                      <StationDetails trains={trains} station={stations[props.match.params.id]} stations={stations}
+                        accessibleStations={accessibleStations}
+                        elevatorOutages={elevatorOutages}
+                        displayProblems={displayProblems} displayDelays={displayDelays} displaySlowSpeeds={displaySlowSpeeds}
+                        displayTrainPositions={displayTrainPositions} displayAccessibleOnly={displayAccessibleOnly}
+                        displayLongHeadways={displayLongHeadways} handleDisplayProblemsToggle={this.handleDisplayProblemsToggle}
+                        handleDisplayDelaysToggle={this.handleDisplayDelaysToggle} handleDisplaySlowSpeedsToggle={this.handleDisplaySlowSpeedsToggle}
+                        handleDisplayLongHeadwaysToggle={this.handleDisplayLongHeadwaysToggle} handleDisplayAccessibleOnlyToggle={this.handleDisplayAccessibleOnlyToggle}
+                        handleDisplayTrainPositionsToggle={this.handleDisplayTrainPositionsToggle}
+                        handleResetMap={this.handleResetMap}
+                        handleOnMount={this.handleMountStationDetails} infoBox={this.infoBox}
+                      />
+                    )
+                  } else {
+                    return (
+                      <Redirect to={`/stations/`} />
+                    );
+                  }
+                } else {
+                  return this.renderListings(1);
+                }
+              }} />
+              <Route path="/starred" render={() => {
+                return this.renderListings(2);
+              }} />
+              <Route path="/nearby" render={() => {
+                return this.renderListings(3);
+              }} />
+              <Route path="/advisories" render={() => {
+                return this.renderListings(4);
+              }} />
+              <Route render={() => <Redirect to="/trains" /> } />
+            </Switch>
+            <Loader active={!dataReady} />
             <Header inverted as='h5' floated='left' style={{margin: "10px 5px"}}>
               Last updated {timestamp && (new Date(timestamp * 1000)).toLocaleTimeString('en-US')}.<br />
               <a href="https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418?itsct=apps_box_badge&amp;itscg=30200" style={{display: "inline-block", overflow: "hidden", borderRadius: "7.5px", width: "125px", height: "41.5px", marginTop:"12px", marginBottom: "12px", marginRight:"12px"}}>
