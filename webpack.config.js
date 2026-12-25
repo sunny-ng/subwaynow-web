@@ -114,6 +114,10 @@ module.exports = (env, argv) => {
       new CopyWebpackPlugin({
         patterns: [
           { from: path.join(__dirname, 'src/public'), globOptions: { ignore: ['**/index.html', '**/.DS_Store'] } },
+          // Lets the iOS and Android apps open subwaynow.app links
+          { from: path.join(__dirname, 'src/.well-known'), to: '.well-known' },
+          // Un-hashed URL used by the smart banner in index.html
+          { from: path.join(__dirname, 'src/images/apple-touch-icon.png'), to: 'apple-touch-icon.png' },
           { from: path.join(__dirname, 'src/data/station_details.json'), to: 'station_details.json' },
         ],
       }),
