@@ -75,12 +75,18 @@ const mapboxRequest = import(/* webpackChunkName: "mapbox-gl" */ 'mapbox-gl');
 // index.html starts these requests before the bundles have been downloaded.
 // Each one is only good for the first load; refreshes must hit the network.
 const fetchJson = (url) => {
+  const parse = (response) => {
+    if (!response.ok) {
+      throw new Error(`${url} responded with ${response.status}`);
+    }
+    return response.json();
+  };
   const early = window.earlyFetches && window.earlyFetches[url];
   if (early) {
     delete window.earlyFetches[url];
-    return early.catch(() => fetch(url)).then(response => response.json());
+    return early.catch(() => fetch(url)).then(parse);
   }
-  return fetch(url).then(response => response.json());
+  return fetch(url).then(parse);
 };
 
 class Mapbox extends React.Component {
@@ -243,6 +249,15 @@ class Mapbox extends React.Component {
       });
   }
 
+  // Expected now and then, e.g. when offline or waking from sleep. Keep showing the
+  // last known data; the next fetchData() tick tries again.
+  handleFetchError = (e) => {
+    console.warn('Unable to refresh data', e);
+    this.setState({ loading: false });
+  }
+
+  // handleFetchError is passed as the second argument of then(), not to catch(), so
+  // that errors thrown while processing the data are still reported.
   fetchData() {
     this.fetchStationData();
     this.setState({loading: true}, () => {
@@ -274,7 +289,7 @@ class Mapbox extends React.Component {
             }
           });
           this.setState({ stops: stops, accessibleStations: accessibleStations, elevatorOutages: outages }, this.processRoutings);
-        });
+        }, this.handleFetchError);
 
       fetchJson(apiUrl)
         .then(data => {
@@ -284,8 +299,7 @@ class Mapbox extends React.Component {
             timestamp: data.timestamp,
             loading: false
           }, this.processRoutings);
-        }
-      );
+        }, this.handleFetchError);
     });
   }
 
