@@ -656,3 +656,99 @@ h4.ui.top.attached.header.advisories-header {
   float: right;
   margin-right: 0;
 }
+
+.screenshot-slideshow {
+  // Relative to the screen's height, as the screenshots are about twice as tall as they are wide
+  --slide-width: 24vh;
+  text-align: center;
+
+  .ui.images {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    // Room for the first and last slides to be in the center
+    padding: 0 calc(50% - var(--slide-width) / 2 - .25rem);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .image {
+      flex: none;
+      width: var(--slide-width);
+      scroll-snap-align: center;
+      transition: opacity .3s;
+    }
+  }
+}
+
+// Fill the screen on phones, with the content scrolling between the header and the buttons
+@media only screen and (max-width: 767px), only screen and (max-height: 500px) {
+  .ui.modal.app-splash {
+    display: flex !important;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+
+    > .header, > .actions {
+      flex: none;
+    }
+
+    > .scrolling.content {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+    }
+  }
+
+  // To the edges of the modal
+  .screenshot-slideshow {
+    margin: 0 -1rem;
+  }
+}
+
+// Each feature is a stop along a line
+.app-splash .ui.list {
+  > .item {
+    position: relative;
+    padding: 0 0 1rem 28px;
+    line-height: 1.4;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      bottom: -10px;
+      left: 5px;
+      width: 5px;
+      background-color: #2fb953;
+    }
+
+    &:last-child::before {
+      display: none;
+    }
+
+    &::after {
+      visibility: visible;
+      position: absolute;
+      top: 3px;
+      left: 0;
+      width: 15px;
+      height: 15px;
+      border: 3px solid #000000;
+      border-radius: 999px;
+      background-color: #ffffff;
+    }
+  }
+
+  .label {
+    margin-left: .5em;
+    border: 1px solid #ffe21f;
+    border-radius: 999px;
+    background: none;
+    color: #ffe21f;
+  }
+}

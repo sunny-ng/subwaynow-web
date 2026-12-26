@@ -42,7 +42,7 @@ module.exports = (env, argv) => {
       rules: [
         fixedName(/apple-app-site-association$|assetlinks\.json$|robots\.txt$|\.webmanifest$|sitemap\.xml$/),
         {
-          test: /\.(jpe?g|gif|png|ico|woff2?|ttf|eot|wav|mp3)$/,
+          test: /\.(jpe?g|gif|png|webp|ico|woff2?|ttf|eot|wav|mp3)$/,
           type: 'asset/resource',
         },
         {
