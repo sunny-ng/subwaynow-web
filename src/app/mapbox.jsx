@@ -11,6 +11,7 @@ import * as turf from './vendor/turf.js';
 import KofiButton from "kofi-button"
 
 import LegendModal from './legendModal.jsx';
+import AppModal from './appModal.jsx';
 const ContactModal = React.lazy(() => import(/* webpackChunkName: "contactModal" */ './contactModal.jsx'));
 const PrivacyIosModal = React.lazy(() => import(/* webpackChunkName: "privacyIosModal" */ './privacyIosModal.jsx'));
 const PrivacyAndroidModal = React.lazy(() => import(/* webpackChunkName: "privacyAndroidModal" */ './privacyAndroidModal.jsx'));
@@ -2488,12 +2489,8 @@ class Mapbox extends React.Component {
             <Link to='/'>
               <Image src={header} className="site-name" />
             </Link>
-            <a href="https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418" target="_blank">
-              <Button inverted size='mini' compact circular className="app-button">Get App</Button>
-            </a>
-            <a href="https://play.google.com/store/apps/details?id=io.goodservice.theweekendest" target="_blank">
-              <Button inverted size='mini' compact circular className="android-app-button">Get App</Button>
-            </a>
+            <Button inverted size='mini' compact circular className="app-button" as={Link}
+              to={{ pathname: '/app', state: { fromSite: true } }}>Get App</Button>
             <Button icon inverted disabled={loading} onClick={this.handleRefresh} title="Refresh" style={{float: 'right', margin: "5px 11px 0 0"}}>
               <Icon loading={loading} name='refresh' />
             </Button>
@@ -2519,6 +2516,7 @@ class Mapbox extends React.Component {
                 window.location.href = "https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418";
                 return null;
               }} />
+              <Route path="/app" render={() => <AppModal />} />
               <Route path="/contact" render={() => {
                 return (<React.Suspense fallback={null}><ContactModal open={true} /></React.Suspense>)
               }} />

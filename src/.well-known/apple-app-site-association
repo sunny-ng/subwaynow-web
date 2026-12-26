@@ -6,10 +6,6 @@
                 "appIDs": ["LT5JAC55XG.io.goodservice.The-Weekendest"],
                 "components": [
                     {
-                      "/": "/*",
-                      "comment": "Matches any URL"
-                    },
-                    {
                       "/": "/privacy-ios",
                       "exclude": true,
                       "comment": "Exclude privacy policy"
@@ -28,6 +24,15 @@
                       "/": "/contact",
                       "exclude": true,
                       "comment": "Exclude contact"
+                    },
+                    {
+                      "/": "/app",
+                      "exclude": true,
+                      "comment": "Exclude app download page"
+                    },
+                    {
+                      "/": "/*",
+                      "comment": "Matches any other URL. Last, as the first match is used"
                     }
                 ]
             }

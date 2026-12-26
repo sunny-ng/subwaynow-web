@@ -25,7 +25,8 @@ class App extends React.Component {
         <Router>
           <Mapbox />
         </Router>
-        { showAppSplash && <AppSplash onClose={this.handleCloseAppSplash} /> }
+        { /* Also closed when they get the app, so that the map is there when they come back */ }
+        { showAppSplash && <AppSplash onClose={this.handleCloseAppSplash} onGetApp={this.handleCloseAppSplash} /> }
       </React.Fragment>
     )
   }

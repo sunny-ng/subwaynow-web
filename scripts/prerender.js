@@ -79,6 +79,7 @@ async function main() {
     { route: '/advisories', title: 'Subway Now - Station Advisories', description: 'View in real-time which New York City subway stations are currently closed or have only one-way train service.', priority: '0.7' },
     { route: '/starred', title: 'Subway Now - Starred Stations', description: "Star your favorite New York City subway stations and view their trains' status, live arrival times and real-time routing.", robots: 'noindex', sitemap: false },
     { route: '/nearby', title: 'Subway Now - Nearby Stations', description: "Find the New York City subway stations nearest you, and view their trains' status, live arrival times and real-time routing.", robots: 'noindex', sitemap: false },
+    { route: '/app', title: 'Subway Now - Mobile App', description: 'Get the Subway Now app for iOS and Android, with realtime New York City subway train times, widgets, and live train tracking.', priority: '0.7' },
     { route: '/contact', title: 'Subway Now - Contact', description: 'Get in touch with the team behind Subway Now, the real-time New York City subway map.', priority: '0.3' },
     { route: '/privacy-ios', title: 'Subway Now - App Privacy Policy', description: 'Privacy policy for the Subway Now iOS app.', priority: '0.2' },
     { route: '/privacy-android', title: 'Subway Now - App Privacy Policy', description: 'Privacy policy for the Subway Now Android app.', priority: '0.2' },

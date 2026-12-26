@@ -28,10 +28,20 @@ const SEARCH_ENGINES = new RegExp([
   '^android-app://com\\.google\\.android\\.googlequicksearchbox',
 ].join('|'));
 
+const APP_STORE = {
+  name: 'App Store',
+  icon: 'apple',
+  url: 'https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418',
+};
+const GOOGLE_PLAY = {
+  name: 'Google Play',
+  icon: 'google play',
+  url: 'https://play.google.com/store/apps/details?id=io.goodservice.theweekendest',
+};
+
 const PLATFORMS = {
   ios: {
-    storeUrl: 'https://apps.apple.com/us/app/subway-now-nyc-train-tracker/id6476543418',
-    storeIcon: 'apple',
+    stores: [APP_STORE],
     screenshots: [
       { src: iosNearby, alt: 'Accurate train times, nearby in zero taps.' },
       { src: iosMap, alt: 'Live subway service map.' },
@@ -45,8 +55,7 @@ const PLATFORMS = {
     tripTracker: 'Follow your train outside the app: ETA and transfers as Live Activities on your Lock Screen and Dynamic Island.',
   },
   android: {
-    storeUrl: 'https://play.google.com/store/apps/details?id=io.goodservice.theweekendest',
-    storeIcon: 'google play',
+    stores: [GOOGLE_PLAY],
     screenshots: [
       { src: androidNearby, alt: 'Accurate train times, nearby in zero taps.' },
       { src: androidMap, alt: 'Live subway service map.' },
@@ -59,6 +68,15 @@ const PLATFORMS = {
     watch: 'Wear OS support',
     tripTracker: 'Follow your train outside the app: ETA and transfers on your Lock Screen.',
   },
+};
+
+// For desktop visitors of /app, who may have either kind of phone
+const ANY_PLATFORM = {
+  ...PLATFORMS.android,
+  stores: [APP_STORE, GOOGLE_PLAY],
+  // Alternates between both, keeping the order
+  screenshots: PLATFORMS.ios.screenshots.map((screenshot, i) => i % 2 ? PLATFORMS.android.screenshots[i] : screenshot),
+  watch: 'Apple Watch and Wear OS support',
 };
 
 // Only what the website can't do. `plus` marks features that need Subway Now+.
@@ -107,13 +125,16 @@ class AppSplash extends React.Component {
   };
 
   handleGetApp = () => {
+    const { onGetApp } = this.props;
     rememberDismissal();
-    // Once the browser has followed the link, so that the map is there when they come back
-    setTimeout(this.props.onClose, 0);
+    if (onGetApp) {
+      // Once the browser has followed the link
+      setTimeout(onGetApp, 0);
+    }
   };
 
   render() {
-    const platform = PLATFORMS[mobilePlatform()];
+    const platform = PLATFORMS[mobilePlatform()] || ANY_PLATFORM;
     return (
       <Modal basic open size='small' className='app-splash' onClose={this.handleDismiss}
         closeIcon dimmer='blurring'>
@@ -139,9 +160,13 @@ class AppSplash extends React.Component {
         </Modal.Content>
         <Modal.Actions>
           <Button basic inverted onClick={this.handleDismiss}>Not now</Button>
-          <Button primary as='a' href={platform.storeUrl} onClick={this.handleGetApp}>
-            <Icon name={platform.storeIcon} /> Get the app
-          </Button>
+          {
+            platform.stores.map(({ name, icon, url }) => (
+              <Button primary as='a' href={url} onClick={this.handleGetApp} key={name}>
+                <Icon name={icon} /> {platform.stores.length > 1 ? name : 'Get the app'}
+              </Button>
+            ))
+          }
         </Modal.Actions>
       </Modal>
     );

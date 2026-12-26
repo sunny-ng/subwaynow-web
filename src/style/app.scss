@@ -58,25 +58,10 @@ h1.yellow a, h3.yellow a {
 }
 
 .ui.button.app-button {
-  display: none;
-  float: left;
-  margin-top: 10px;
-  margin-left: 10px;
-
-  @supports (-webkit-touch-callout: none) {
-    display: block;
-  }
-}
-
-.ui.button.android-app-button {
   display: block;
   float: left;
   margin-top: 10px;
   margin-left: 10px;
-
-  @supports (-webkit-touch-callout: none) {
-    display: none;
-  }
 }
 
 .green-bar {
